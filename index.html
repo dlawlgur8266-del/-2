@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>오늘한끼 - 프리미엄 모바일 앱</title>
+    
+    <!-- PWA / Mobile Optimized Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#FDFCF8">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2927/2927347.png">
+    <link rel="manifest" href="manifest.json">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        :root {
+            --primary-green: #6B9071; --dark-green: #2C4C3B; --light-green: #E8EFE8;
+            --beige-bg: #FDFCF8; --text-main: #333333; --text-light: #666666;
+            --white: #ffffff; --accent: #E27D60;
+            --shadow-sm: 0 4px 6px rgba(0,0,0,0.05); --shadow-md: 0 10px 20px rgba(0,0,0,0.08);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Pretendard', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background-color: #EAEAEA; color: var(--text-main); 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; margin: 0; overflow: hidden;
+        }
+        .app-container {
+            width: 100%; max-width: 420px; height: 100vh; background-color: var(--beige-bg);
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* Mobile Full Screen Logic */
+        @media (max-width: 500px) {
+            body { background-color: var(--beige-bg); }
+            .app-container { max-width: none; box-shadow: none; }
+        }
+
+        .app-header {
+            padding: 1.2rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(253, 252, 248, 0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(107, 144, 113, 0.08);
+        }
+        .logo { font-size: 1.2rem; font-weight: 800; color: var(--dark-green); display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+        .logo span { color: var(--primary-green); }
+        .bottom-nav {
+            position: sticky; bottom: 0; width: 100%; background: var(--white);
+            display: flex; justify-content: space-around; padding: 0.8rem 0;
+            border-top: 1px solid rgba(0,0,0,0.05); z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.02);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; color: var(--text-light); gap: 0.4rem; cursor: pointer; transition: var(--transition); font-weight: 600; }
+        .nav-item:hover, .nav-item.active { color: var(--primary-green); }
+        .nav-item i { font-size: 1.3rem; font-style: normal; }
+
+        .screen { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; overflow-y: auto; padding-top: 4rem; padding-bottom: 6rem;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+        }
+        .screen.active { display: flex; z-index: 10; animation: slideInFade 0.5s ease forwards; }
+
+        @keyframes slideInFade {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--white); z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease;
+        }
+        .splash-logo { font-size: 3rem; margin-bottom: 1.5rem; animation: heartbeat 1.5s infinite; }
+        @keyframes heartbeat { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        .center-wrap { align-items: center; justify-content: center; padding: 1.5rem; position: relative; }
+        .center-wrap::before {
+            content: ''; position: absolute; top: -10%; left: -10%; width: 400px; height: 400px;
+            background: radial-gradient(circle, var(--light-green) 0%, rgba(255,255,255,0) 70%); z-index: -1; border-radius: 50%;
+        }
+
+        .step-box { background: var(--white); padding: 2.5rem 1.5rem; border-radius: 24px; box-shadow: var(--shadow-sm); width: 100%; text-align: center; }
+        .step-title { font-size: 1.5rem; color: var(--dark-green); margin-bottom: 0.5rem; font-weight: 800; }
+        .step-subtitle { color: var(--text-light); margin-bottom: 2rem; font-size: 0.9rem; }
+
+        .input-group { margin-bottom: 1.2rem; text-align: left; }
+        .input-group label { display: block; font-size: 0.85rem; color: var(--text-light); margin-bottom: 0.4rem; font-weight: 600; }
+        .input-text { width: 100%; padding: 0.9rem; border: 1px solid #ddd; border-radius: 12px; outline: none; font-size: 1rem; background: #FAFAFA; }
+        .input-text:focus { border-color: var(--primary-green); background: var(--white); }
+
+        .btn-full {
+            width: 100%; padding: 1rem; background: var(--dark-green); color: var(--white);
+            border: none; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: var(--transition); margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .btn-full:active { transform: scale(0.98); }
+        .btn-outline { background: transparent; color: var(--dark-green); border: 2px solid var(--dark-green); margin-top: 0.8rem; }
+
+        .form-row { display: flex; flex-direction: column; gap: 1.2rem; margin-bottom: 1.5rem; text-align: left; }
+        .gender-btn { flex: 1; padding: 0.8rem; border: 1px solid var(--primary-green); background: transparent; color: var(--primary-green); border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+        .gender-btn.active { background: var(--primary-green); color: var(--white); }
+
+        .goal-item { padding: 1rem; border: 2px solid #EEE; border-radius: 12px; margin-bottom: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 1rem; text-align: left; transition: var(--transition); }
+        .goal-item.active { border-color: var(--primary-green); background: rgba(107, 144, 113, 0.05); }
+        .goal-item i { font-size: 1.5rem; font-style: normal; }
+        .goal-item div { display: flex; flex-direction: column; }
+        .goal-item strong { color: var(--dark-green); font-size: 1.05rem; }
+        .goal-item span { color: var(--text-light); font-size: 0.8rem; }
+
+        .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; margin-bottom: 2rem; }
+        .mode-item { padding: 1.2rem 0.5rem; border: 2px solid #EEE; border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; background: var(--white); }
+        .mode-item.active { border-color: var(--primary-green); background: rgba(107, 144, 113, 0.05); color: var(--dark-green); }
+        .mode-icon { font-size: 1.8rem; }
+        .mode-text { font-weight: 600; font-size: 0.85rem; }
+
+        .loader { display: inline-block; width: 40px; height: 40px; border: 4px solid var(--light-green); border-bottom-color: var(--primary-green); border-radius: 50%; animation: rotation 1s linear infinite; margin-bottom: 1.2rem; }
+        @keyframes rotation { 100% { transform: rotate(360deg); } }
+
+        /* Camera UI */
+        .camera-viewfinder {
+            width: 100%; aspect-ratio: 3/4; background: linear-gradient(180deg, #1A1A1A 0%, #333 100%);
+            border-radius: 20px; display: flex; justify-content: center; align-items: flex-end;
+            padding-bottom: 1.5rem; position: relative; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); margin-top: 1rem; overflow: hidden;
+        }
+        .camera-overlay-guides { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 5; pointer-events: none; }
+        .camera-overlay-guides::before { content: ''; width: 220px; height: 220px; border: 2px solid rgba(255,255,255,0.7); box-shadow: 0 0 0 1000px rgba(0,0,0,0.3); border-radius: 20px; }
+        .shutter-btn { width: 65px; height: 65px; background: var(--white); border-radius: 50%; border: 4px solid #AAA; cursor: pointer; transition: var(--transition); z-index: 10; }
+        .shutter-btn:active { transform: scale(0.9); background: #EAEAEA; }
+
+        /* Auto Save Toast */
+        .auto-save-toast {
+            position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
+            background: rgba(0,0,0,0.8); color: white; padding: 0.8rem 1.5rem; font-size: 0.9rem;
+            border-radius: 30px; z-index: 9999; opacity: 0; pointer-events: none; font-weight: bold; transition: all 0.4s ease;
+        }
+        .auto-save-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Menu Recommend UI */
+        .menu-list { display: flex; flex-direction: column; gap: 1rem; }
+        .menu-card {
+            background: var(--beige-bg); border: 1px solid rgba(107, 144, 113, 0.2); padding: 1.2rem;
+            border-radius: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: var(--transition); text-align: left;
+        }
+        .menu-card:active { border-color: var(--primary-green); background: var(--white); }
+        .calorie-text { font-size: 1.1rem; font-weight: 900; color: #D9534F; margin-bottom: 0.3rem; letter-spacing:-0.5px; }
+
+        .item-tag { display: inline-block; background: var(--light-green); color: var(--dark-green); padding: 6px 12px; border-radius: 20px; font-weight: 800; font-size: 0.95rem; margin-right: 6px; margin-bottom: 6px; border: 1px solid rgba(107, 144, 113, 0.3); }
+        .scanning-line { width: 100%; height: 3px; background: rgba(255,50,50,0.8); position: absolute; box-shadow: 0 0 10px rgba(255,50,50,0.8); animation: scan 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+        @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+
+        /* Mypage Elements */
+        .history-list { text-align: left; background: var(--white); border-radius: 16px; padding: 1.5rem; box-shadow: var(--shadow-sm); }
+        .history-item { display: flex; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid #EEE; }
+        .history-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+        #motivation-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(253, 252, 248, 0.95); z-index: 9999;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; backdrop-filter: blur(8px);
+        }
+        .allergy-tag { padding: 8px 12px; border: 1px solid #ddd; border-radius: 20px; font-size: 0.85rem; cursor: pointer; transition: 0.2s; background: white; }
+        .allergy-tag.active { background: var(--primary-green); color: white; border-color: var(--primary-green); }
+        @keyframes waveAnim { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.5); } }
+    </style>
+</head>
+<body>
+
+    <!-- 0. 스플래시 화면 -->
+    <div id="splash-screen">
+        <div class="splash-logo">🥒</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: var(--dark-green);">오늘<span>한끼</span></div>
+        <div style="margin-top: 1rem; font-size: 0.9rem; color: #999;">식사 그 이상의 경험</div>
+    </div>
+
+    <div class="app-container">
+        
+        <div class="app-header">
+            <div style="display:flex; align-items:center; gap:0.8rem;">
+                <div id="btn-back" style="display:none; font-size: 1.5rem; font-weight: 800; color: var(--dark-green); cursor: pointer; transform:translateY(-2px);" onclick="goBack()">←</div>
+                <div class="logo" onclick="goToStep('screen-main-dash')">🌿 오늘<span>한끼</span></div>
+            </div>
+            <div style="color: var(--text-light); font-size: 1.2rem; cursor: pointer;" onclick="goToStep('screen-main-dash')">≡</div>
+        </div>
+        
+        <div id="toastMessage" class="auto-save-toast">📸 자동 저장 완료</div>
+
+        <!-- 1. 로그인 (auth) -->
+        <div id="screen-auth" class="screen center-wrap active">
+            <div class="step-box">
+                <h2 class="step-title">로그인</h2>
+                <p class="step-subtitle">간편하게 로그인하고 맞춤형 식단을 추천받으세요.</p>
+                <div class="input-group">
+                    <label>이메일</label>
+                    <input type="email" class="input-text" placeholder="example@email.com">
+                </div>
+                <div class="input-group">
+                    <label>비밀번호</label>
+                    <input type="password" class="input-text" placeholder="••••••••">
+                </div>
+                <button class="btn-full" onclick="goToStep('screen-setup')">로그인</button>
+                <button class="btn-full btn-outline" onclick="goToStep('screen-signup')">회원가입</button>
+            </div>
+        </div>
+
+        <!-- 1-5. 자체 회원가입 -->
+        <div id="screen-signup" class="screen center-wrap">
+            <div class="step-box" style="padding: 2.5rem 1.5rem;">
+                <h2 class="step-title">회원가입</h2>
+                <p class="step-subtitle">정보를 입력하여 가입을 완료해주세요.</p>
+                
+                <div class="input-group">
+                    <label>이메일</label>
+                    <input type="email" id="signupEmail" class="input-text" placeholder="example@email.com">
+                </div>
+                <div class="input-group">
+                    <label>비밀번호</label>
+                    <input type="password" id="signupPw" class="input-text" placeholder="비밀번호 입력">
+                </div>
+                <div class="input-group">
+                    <label>비밀번호 확인</label>
+                    <input type="password" id="signupPwConfirm" class="input-text" placeholder="비밀번호 다시 입력">
+                </div>
+                <div id="signupError" style="color: #D9534F; font-size: 0.85rem; margin-bottom: 1rem; display: none; font-weight: bold; text-align: left;">비밀번호가 동일하지 않습니다.</div>
+
+                <button class="btn-full" onclick="handleEmailSignup()">가입 완료 및 시작</button>
+            </div>
+        </div>
+
+        <!-- 2. 맞춤 설정 (이름, 나이, 성별) -->
+        <div id="screen-setup" class="screen center-wrap">
+            <div class="step-box">
+                <h2 class="step-title">기본 맞춤 설정</h2>
+                <p class="step-subtitle">당신에게 딱 맞는 분석을 제안합니다.</p>
+                <div class="form-row">
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>이름</label>
+                        <input type="text" id="setupName" class="input-text" placeholder="예: 홍길동" value="김건강">
+                    </div>
+                </div>
+                <div class="form-row" style="flex-direction:row;">
+                    <div style="flex:1;">
+                        <label style="display:block; font-size:0.85rem; color:#666; margin-bottom:0.5rem; font-weight:600;">성별</label>
+                        <div class="gender-options">
+                            <button type="button" class="gender-btn active" onclick="setGender(this, '남성')">남성</button>
+                            <button type="button" class="gender-btn" onclick="setGender(this, '여성')">여성</button>
+                        </div>
+                    </div>
+                    <div style="flex:1;">
+                        <label style="display:block; font-size:0.85rem; color:#666; margin-bottom:0.5rem; font-weight:600;">만 나이</label>
+                        <div class="age-input-wrap">
+                            <input type="number" id="setupAge" class="input-text" placeholder="30" value="28">
+                        </div>
+                    </div>
+                    </div>
+                </div>
+                <div class="input-group" style="margin-bottom: 2rem;">
+                    <label>알러지 정보 (중복 선택 가능)</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '갑각류')">🦐 갑각류</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '견과류')">🥜 견과류</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '우유')">🥛 우유</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '달걀')">🥚 달걀</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '대두')">🫘 대두</button>
+                    </div>
+                </div>
+                <button type="button" class="btn-full" onclick="saveBasicSetup()">다음으로</button>
+            </div>
+        </div>
+
+        <!-- 2-5. 목표 설정 창 -->
+        <div id="screen-goal" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title">당신의 목표는?</h2>
+                <p class="step-subtitle">선택하신 목표에 맞추어 식단을 추천해드려요!</p>
+                </div>
+
+                <div class="input-group" style="margin-top: -1rem; margin-bottom: 2rem;">
+                    <label>목표 지속 기간 (일수)</label>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <input type="number" id="goalDuration" class="input-text" value="7" style="flex:1; text-align:center;">
+                        <span style="font-weight:bold; color:var(--dark-green);">일 동안 집중하기</span>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-full" onclick="saveGoalAndGo()">완료하고 앱 시작</button>
+            </div>
+        </div>
+
+        <!-- 3. 모드 선택 -->
+        <div id="screen-mode" class="screen center-wrap">
+            <div class="step-box">
+                <h2 class="step-title">기능 선택</h2>
+                <p class="step-subtitle">원하시는 오늘한끼 작업을 골라주세요.</p>
+                <div class="mode-grid">
+                    <div class="mode-item active" onclick="selectMode(this, 'camera-fridge')">
+                        <div class="mode-icon">📸</div>
+                        <div class="mode-text">메뉴 추천 (스캔)</div>
+                    </div>
+                    <div class="mode-item" onclick="selectMode(this, 'camera-expiry')">
+                        <div class="mode-icon">⏳</div>
+                        <div class="mode-text">유통기한 앱</div>
+                    </div>
+                    <div class="mode-item" onclick="selectMode(this, 'ai-coach')">
+                        <div class="mode-icon">🤖</div>
+                        <div class="mode-text">AI 코치님</div>
+                    </div>
+                    <div class="mode-item" onclick="selectMode(this, 'mypage')">
+                        <div class="mode-icon">👤</div>
+                        <div class="mode-text">마이페이지</div>
+                    </div>
+                </div>
+                <button class="btn-full" onclick="executeMode()">기능 실행하기</button>
+            </div>
+        </div>
+
+        <!-- 카메라 뷰바인더 (유통기한/식재료 공통) -->
+        <div id="screen-camera" class="screen center-wrap" style="padding-bottom: 1.5rem;">
+            <div class="step-box" style="padding: 1.5rem; width:100%; height:100%; display:flex; flex-direction:column; justify-content:center;">
+                <h2 class="step-title" id="cam-header-title" style="font-size:1.2rem;">냉장고 정면 스캔</h2>
+                <p class="step-subtitle" style="font-size:0.8rem; margin-bottom:1rem;">식재료가 나오도록 촬영해주세요.</p>
+                <div class="camera-viewfinder" style="flex:1; aspect-ratio:auto;">
+                    <video id="live-cameraStream" autoplay playsinline style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;"></video>
+                    <div class="camera-overlay-guides"></div>
+                    
+                    <div style="position: absolute; bottom: 15px; width: 100%; display: flex; justify-content: space-evenly; align-items: center; z-index: 10;">
+                        <button style="background: rgba(0,0,0,0.6); color: white; border: 1px solid #666; padding: 10px 15px; border-radius: 12px; font-size: 0.85rem; cursor:pointer;" onclick="handleShutter(true)">🚫 비식품(물품) 차단 테스트</button>
+                        <div class="shutter-btn" onclick="handleShutter(false)"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6-0. AI 검열 스크린 -->
+        <div id="screen-ai-validation" class="screen center-wrap text-center">
+            <div class="step-box" style="background:transparent; box-shadow:none;">
+                <div style="position: relative; width: 150px; height: 150px; margin: 0 auto 2rem; border-radius: 16px; overflow: hidden; border: 4px solid var(--primary-green);">
+                    <div style="width: 100%; height: 100%; background: #222; display:flex; justify-content:center; align-items:center; font-size:4rem;">📷</div>
+                    <div class="scanning-line"></div>
+                </div>
+                <h2 class="step-title" style="font-size: 1.4rem;">AI 정밀 분석 중...</h2>
+                <p class="step-subtitle">피사체가 식재료/음식인지 스스로 검증합니다.</p>
+            </div>
+        </div>
+
+        <!-- 6-1. 식재료 분석 확인 -->
+        <div id="screen-recognition-verify" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title">식재료/음식 인식 내용</h2>
+                <p class="step-subtitle">카메라에 찍힌 내용과 일치하나요?</p>
+                
+                <div style="background:var(--beige-bg); border:1px solid rgba(107,144,113,0.2); border-radius:12px; padding:1.5rem; margin-bottom:1.5rem; text-align: left;">
+                    <div style="font-size:1.05rem; font-weight:bold; color:var(--dark-green); line-height:1.6;">
+                        ✅ AI 다중 객체 식별 완료:<br>
+                        <div style="margin-top:0.5rem;" id="recognized-items-list"></div>
+                    </div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <button class="btn-full" onclick="confirmRecognition()">✅ 예, 맞습니다 (추천 받기)</button>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn-full btn-outline" style="flex:1; margin-top:0;" onclick="goToStep('screen-camera'); startRealCamera();">📸 다시 찍기</button>
+                        <button class="btn-full btn-outline" style="flex:1; margin-top:0;" onclick="goToManualInput()">✍️ 직접 입력하기</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6-2. 수동 직접 입력 -->
+        <div id="screen-manual-input" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title">✍️ 식재료 직접 입력</h2>
+                <p class="step-subtitle">10,000종 AI 인식이 누락되었나요?<br>재료를 직접 적어주시면 완벽히 매칭해 드립니다.</p>
+                
+                <div id="manual-input-list" style="margin-bottom:1rem; text-align:left; max-height:250px; overflow-y:auto; padding-right:5px;">
+                    <!-- JS injects 5 inputs initially -->
+                </div>
+                
+                <button class="btn-full btn-outline" style="border-style:dashed;" onclick="addManualInputField()">+ 추가 생성</button>
+                <button class="btn-full" style="margin-top:1.5rem;" onclick="confirmManualInput()">입력 완료 및 레시피 찾기</button>
+            </div>
+        </div>
+
+        <!-- 6. 유통기한 결과 화면 -->
+        <div id="screen-expiry-result" class="screen center-wrap">
+            <div class="step-box">
+                <div class="feature-icon" style="margin: 0 auto 1rem;">⏳</div>
+                <h2 class="step-title">유통기한 식별 결과</h2>
+                <p class="step-subtitle">스캔된 재료들의 보편적인 유통기한입니다.</p>
+                
+                <div style="text-align:left; background:#FAFAFA; border-radius:12px; padding:1.5rem; margin-bottom:1.5rem;">
+                    <p style="font-size:1.1rem; font-weight:800; color:var(--dark-green); margin-bottom:0.5rem;">🥬 양배추</p>
+                    <p style="font-size:0.9rem; color:#555;">주로 구매 후 <strong>보름(15일)</strong> 이내 소비를 권장합니다. (냉장 보관 기준)</p>
+                    <hr style="border:none; border-top:1px solid #ddd; margin:1rem 0;">
+                    <p style="font-size:1.1rem; font-weight:800; color:var(--dark-green); margin-bottom:0.5rem;">🍅 토마토</p>
+                    <p style="font-size:0.9rem; color:#555;">주로 구매 후 <strong>상온 3~4일, 냉장 10일</strong> 이내 소비를 권장합니다.</p>
+                </div>
+                <button class="btn-full" onclick="goToStep('screen-main-dash')">대시보드로 가기</button>
+            </div>
+        </div>
+
+        <!-- 6-2. 스캔 로딩 -->
+        <div id="screen-scan-loading" class="screen center-wrap text-center">
+            <div class="step-box" style="background:transparent; box-shadow:none;">
+                <div class="loader"></div>
+                <h2 class="step-title" style="font-size: 1.4rem;">식재료 분석 중...</h2>
+                <p class="step-subtitle" id="goal-loading-text">설정하신 목표에 맞추어 메뉴를 조합합니다.</p>
+            </div>
+        </div>
+
+        <!-- 7. 메뉴 추천 화면 (목표 연동) -->
+        <div id="screen-menus" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title" id="menus-goal-title">🔥 다이어트 추천 메뉴</h2>
+                <p class="step-subtitle">스캔된 재료 <b>[토마토, 고기, 양배추]</b>로 만든 요리입니다.</p>
+                <div class="menu-list" id="menu-recommend-list">
+                    <!-- JS 로 동적 치환 예정 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. 간단 조리법 화면 -->
+        <div id="screen-recipe" class="screen center-wrap">
+            <div class="step-box" style="padding: 2.5rem 1.5rem; display:flex; flex-direction:column; height: 100%; overflow-y:auto;">
+                <div class="recipe-meta">
+                    <span class="meta-tag">10분 소요</span><span class="meta-tag">단백질 식단</span>
+                </div>
+                <h2 class="step-title" id="recipe-title" style="margin-bottom: 0.2rem;">토마토 고기 볶음</h2>
+                <div class="calorie-text" id="recipe-cal" style="margin-bottom: 1rem;">🔥 210 kcal</div>
+                
+                <div class="recipe-content" style="flex:1;">
+                    <p><strong>[준비물]</strong><br>토마토 1개, 쇠고기/닭고기 100g, 올리브유</p>
+                    <hr style="border:none; border-top:1px dashed #ccc; margin: 1rem 0;">
+                    <p><strong>1. 재료 준비:</strong> 고기와 토마토를 먹기 좋게 썰어줍니다.</p>
+                    <p><strong>2. 굽기:</strong> 프라이팬에 고기를 먼저 볶아 익혀줍니다.</p>
+                    <p><strong>3. 섞기:</strong> 토마토를 넣고 1분간 더 볶습니다.</p>
+                    <p><strong>4. 완성:</strong> 건강하게 조리된 요리를 그릇에 옮겨 담습니다.</p>
+                </div>
+                <div style="flex-shrink: 0; padding-top:1rem;">
+                    <button class="btn-full" onclick="showMotivationAlert()" style="height:55px;">다 먹었어요 (기록 완료)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI 코치님 통계 화면 -->
+        <div id="screen-ai-coach" class="screen center-wrap">
+            <div class="step-box">
+                <h2 class="step-title">🤖 AI 코치님</h2>
+                <p class="step-subtitle">주간 섭취량 대비 건강 통계 지표입니다.</p>
+                
+                <div id="coachBox" style="border-radius:16px; background:#f4f9f4; border:1px solid var(--primary-green); padding:1.5rem; text-align:left; margin-bottom: 1.5rem; transition: var(--transition);">
+                    <h3 style="color:var(--dark-green); font-size:1.1rem; margin-bottom:0.5rem;"><span id="coachNameTag">사용자</span>님의 이번 주 통계</h3>
+                    <p style="font-size:0.95rem; color:#555; line-height:1.5;">
+                        <span id="coachLimitText">권장 주간 평균 칼로리: <b>14,000 kcal</b></span><br>
+                        현재까지 기록된 총 섭취량: <b id="coachTotalCal" style="color:var(--primary-green);">0 kcal</b>
+                    </p>
+                    <hr style="border:none; border-top:1px solid #ccc; margin:1rem 0;">
+                    <div id="coachFeedbackMsg" style="font-size:1.05rem; font-weight:800; color:var(--dark-green); line-height:1.4;">
+                        순조롭게 식단을 기록하고 계십니다! 이번 주 화이팅입니다.
+                    </div>
+                </div>
+
+                <div id="coachRoadmapBox" style="display:none; border-radius:16px; background:#fff; border:2px dashed #D9534F; padding:1.5rem; text-align:left; margin-bottom: 1.5rem; animation: fadeIn 0.5s ease;">
+                    <h3 style="color:#D9534F; font-size:1.1rem; margin-bottom:0.5rem;">🧭 긴급 복구 로드맵</h3>
+                    <ul style="list-style:none; padding:0; margin:0; font-size:0.9rem; color:#444; line-height:1.6;" id="coachRoadmapList">
+                        <!-- 동적 주입 -->
+                    </ul>
+                </div>
+
+                <button class="btn-full btn-outline" onclick="simulateOverEating()" style="margin-bottom: 0.5rem; font-size:0.8rem; border-color:#ccc; color:#666;">🚨 테스트: 폭식(초과) 시뮬레이션</button>
+                <button class="btn-full" onclick="goToStep('screen-main-dash')">확인</button>
+            </div>
+        </div>
+
+        <!-- 마이페이지 메뉴 허브 -->
+        <div id="screen-mypage" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title" style="margin-bottom:1.5rem;">👤 마이페이지 허브</h2>
+                
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div class="mode-item" style="border-color:var(--primary-green); background:rgba(107,144,113,0.05);" onclick="goToStep('screen-mypage-profile')">
+                        <div class="mode-icon">📝</div>
+                        <div class="mode-text">회원정보 수정</div>
+                    </div>
+                    <div class="mode-item" style="border-color:var(--primary-green); background:rgba(107,144,113,0.05);" onclick="goToStep('screen-goal')">
+                        <div class="mode-icon">🎯</div>
+                        <div class="mode-text">목표 재설정</div>
+                    </div>
+                    <div class="mode-item" style="border-color:var(--primary-green); background:rgba(107,144,113,0.05);" onclick="goToStep('screen-mypage-meals')">
+                        <div class="mode-icon">📅</div>
+                        <div class="mode-text" style="font-size:0.75rem;">한 주 식사 기록지</div>
+                    </div>
+                    <div class="mode-item" style="border-color:var(--primary-green); background:rgba(107,144,113,0.05);" onclick="goToStep('screen-mypage-ai')">
+                        <div class="mode-icon">🤖</div>
+                        <div class="mode-text" style="font-size:0.75rem;">AI코칭 기록지</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 서브 1. 회원정보 수정 -->
+        <div id="screen-mypage-profile" class="screen center-wrap">
+            <div class="step-box">
+                <h2 class="step-title">회원정보 수정</h2>
+                <div class="input-group" style="margin-top:1.5rem;">
+                    <label>이름</label>
+                    <input type="text" id="editName" class="input-text" value="김건강">
+                </div>
+                <div class="input-group">
+                    <label>나이</label>
+                    <input type="number" id="editAge" class="input-text" value="28">
+                </div>
+                <div class="input-group">
+                    <label>새 비밀번호</label>
+                    <input type="password" id="editPw" class="input-text" placeholder="변경할 비밀번호">
+                </div>
+                <div class="input-group">
+                    <label>알러지 (수정)</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;" id="edit-allergy-list">
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '갑각류')">🦐 갑각류</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '견과류')">🥜 견과류</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '우유')">🥛 우유</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '달걀')">🥚 달걀</button>
+                        <button type="button" class="allergy-tag" onclick="toggleAllergy(this, '대두')">🫘 대두</button>
+                    </div>
+                </div>
+                <button class="btn-full" onclick="saveProfileEdit()">목록으로 저장</button>
+            </div>
+        </div>
+
+        <!-- 서브 3. 한 주 식사 기록지 -->
+        <div id="screen-mypage-meals" class="screen center-wrap">
+            <div class="step-box">
+                <h2 class="step-title">📅 주간 식사 상세 기록내역</h2>
+                <div id="cookingHistoryList" class="history-list" style="margin-top:1rem; box-shadow:none; border:1px solid #eee; overflow-y:auto; max-height:400px; padding:1rem;">
+                    <!-- JS Injects history -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 메인 대시보드 화면 -->
+        <!-- 스마트 장보기 화면 -->
+        <div id="screen-shopping" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title">🛒 스마트 장보기</h2>
+                <p class="step-subtitle">부족한 재료를 자동으로 계산했습니다.</p>
+                <div id="shopping-list-container" style="text-align:left; margin-bottom:1.5rem;">
+                    <!-- JS Injects -->
+                </div>
+                <button class="btn-full" onclick="goToStep('screen-main-dash')">확인 완료</button>
+            </div>
+        </div>
+
+        <!-- 습관 리포트 화면 -->
+        <div id="screen-habit-report" class="screen center-wrap">
+            <div class="step-box" style="padding: 2rem 1.5rem;">
+                <h2 class="step-title">📊 프리미엄 습관 리포트</h2>
+                <p class="step-subtitle">이번 주 당신의 식습관 점수입니다.</p>
+                
+                <div style="background:var(--light-green); border-radius:16px; padding:1.5rem; margin-bottom:1.5rem; text-align:left;">
+                    <div style="margin-bottom:1.2rem;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
+                            <span style="font-weight:bold; color:var(--dark-green);">💡 영양 밸런스 점수</span>
+                            <span id="nutrition-score" style="font-weight:900; color:var(--primary-green);">85점</span>
+                        </div>
+                        <div style="width:100%; height:8px; background:rgba(107,144,113,0.1); border-radius:4px; overflow:hidden;">
+                            <div style="width:85%; height:100%; background:var(--primary-green);"></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:0.5rem;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
+                            <span style="font-weight:bold; color:var(--dark-green);">♻️ 음식물 쓰레기 절감률</span>
+                            <span id="waste-reduction" style="font-weight:900; color:var(--accent);">72%</span>
+                        </div>
+                        <div style="width:100%; height:8px; background:rgba(226,125,96,0.1); border-radius:4px; overflow:hidden;">
+                            <div style="width:72%; height:100%; background:var(--accent);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align:left; font-size:0.9rem; color:var(--text-light); line-height:1.5;">
+                    • <b>분석:</b> 지난주 대비 가공식품 비중이 <b>15% 감소</b>했습니다.<br>
+                    • <b>칭찬:</b> 냉장고 파먹기를 통해 약 <b>1.2kg</b>의 탄소 배출을 줄였습니다!
+                </div>
+                <button class="btn-full" style="margin-top:1.5rem;" onclick="goToStep('screen-main-dash')">확인</button>
+            </div>
+        </div>
+
+        <!-- 음성 인터페이스 오버레이 -->
+        <div id="voice-overlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; display:none; flex-direction:column; align-items:center; justify-content:center; color:white; backdrop-filter:blur(10px);">
+            <div id="voice-waves" style="display:flex; gap:8px; margin-bottom:2rem;">
+                <div class="wave" style="width:4px; height:40px; background:var(--primary-green); border-radius:2px; animation: waveAnim 1s infinite;"></div>
+                <div class="wave" style="width:4px; height:60px; background:var(--primary-green); border-radius:2px; animation: waveAnim 1.2s infinite;"></div>
+                <div class="wave" style="width:4px; height:40px; background:var(--primary-green); border-radius:2px; animation: waveAnim 0.8s infinite;"></div>
+            </div>
+            <h2 id="voice-msg" style="font-size:1.5rem; margin-bottom:1rem;">듣고 있어요...</h2>
+            <p style="color:#aaa; font-size:0.9rem;">"오늘 메뉴 추천해줘" 또는 "다 먹었어"</p>
+            <button onclick="stopVoiceRecognition()" style="margin-top:3rem; background:transparent; border:1px solid white; color:white; padding:10px 20px; border-radius:20px; cursor:pointer;">취소</button>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="navTo('screen-main-dash', this)"><i>🏠</i><span>홈</span></div>
+            <div class="nav-item" onclick="navTo('screen-mode', this)"><i>🍲</i><span>기능/식단</span></div>
+            <div class="nav-item voice-nav" onclick="startVoiceRecognition()" style="position:relative; top:-20px; background:var(--primary-green); width:60px; height:60px; border-radius:50%; box-shadow:0 8px 20px rgba(107,144,113,0.3); color:white; justify-content:center;"><i>🎙️</i><span style="display:none;">음성</span></div>
+            <div class="nav-item" onclick="navTo('screen-mypage-ai', this)"><i>🤖</i><span>AI코치</span></div>
+            <div class="nav-item" onclick="navTo('screen-mypage', this)"><i>👤</i><span>마이</span></div>
+        </div>
+
+        <!-- 칭찬 모달 -->
+        <div id="motivation-overlay">
+            <div style="font-size: 4rem; margin-bottom: 1rem; animation: popOut 0.5s ease;">🎉</div>
+            <h2 style="color: var(--dark-green); font-size: 1.8rem; margin-bottom: 0.5rem; font-weight: 800; padding: 0 1rem; line-height: 1.3;" id="cheerName">널 칭찬해! 👏</h2>
+            <p style="color: var(--text-light); font-size: 1rem; padding: 0 2rem;">건강한 식단을 실천한 자랑스러운 한끼네요.</p>
+        </div>
+
+    </div>
+
+    <script>
+        // 전역 State 관리
+        let appState = {
+            name: '김건강',
+            gender: '남성',
+            age: 28,
+            allergies: [],
+            goalType: 'muscle', // diet, muscle, health
+            goalText: '근육 증량 (운동후 섭취)',
+            currentCameraMode: 'camera-fridge', // camera-fridge, camera-expiry
+            history: [
+                { week: '1주차', name: '현미밥 도시락', cal: 320 },
+                { week: '1주차', name: '단백질 쉐이크', cal: 150 }
+            ],
+            navStack: [],
+            cameraPermitted: false,
+            goalDuration: 7,
+            goalStartDate: null
+        };
+
+        const recognition = 'webkitSpeechRecognition' in window ? new webkitSpeechRecognition() : null;
+        if(recognition) {
+            recognition.lang = 'ko-KR';
+            recognition.onresult = (e) => {
+                const transcript = e.results[0][0].transcript;
+                handleVoiceCommand(transcript);
+            };
+            recognition.onend = () => { stopVoiceRecognition(); };
+        }
+
+        let mediaStream = null;
+
+        function goBack() {
+            if (appState.navStack.length > 0) {
+                const prevStep = appState.navStack.pop();
+                goToStep(prevStep, true);
+            } else {
+                goToStep('screen-main-dash');
+            }
+        }
+
+        function goToStep(stepId, isBack = false) {
+            const currentScreen = document.querySelector('.screen.active');
+            
+            if (['screen-main-dash', 'screen-auth'].includes(stepId)) {
+                appState.navStack = []; 
+            } else if (!isBack && currentScreen && currentScreen.id !== stepId) {
+                appState.navStack.push(currentScreen.id);
+            }
+
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            const targetScreen = document.getElementById(stepId);
+            if(targetScreen) targetScreen.classList.add('active');
+            document.querySelector('.app-container').scrollTop = 0;
+
+            const backBtn = document.getElementById('btn-back');
+            if (backBtn) {
+                backBtn.style.display = (appState.navStack.length > 0) ? 'block' : 'none';
+            }
+
+            // 라우팅별 실행 함수
+            if(stepId === 'screen-mypage-profile') {
+                document.getElementById('editName').value = appState.name;
+                document.getElementById('editAge').value = appState.age;
+                // 알러지 태그 동기화
+                document.querySelectorAll('#edit-allergy-list .allergy-tag').forEach(btn => {
+                    const type = btn.innerText.split(' ')[1];
+                    if(appState.allergies.includes(type)) btn.classList.add('active');
+                    else btn.classList.remove('active');
+                });
+            }
+            if(stepId === 'screen-mypage-meals') renderMyPageMeals();
+            if(stepId === 'screen-mypage-ai') renderAICoach();
+            if(stepId === 'screen-main-dash') document.getElementById('dashName').innerText = appState.name;
+        }
+
+        function navTo(stepId, el) {
+            document.querySelectorAll('.nav-item').forEach(m => m.classList.remove('active'));
+            if(el) el.classList.add('active');
+            goToStep(stepId);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 2000);
+        }
+
+        function handleAuth() {
+            alert('인증 절차를 진행합니다. 완료 후 맞춤 설정으로 이동합니다.');
+            goToStep('screen-setup');
+        }
+
+        function handleEmailSignup() {
+            const pw = document.getElementById('signupPw').value;
+            const pwConfirm = document.getElementById('signupPwConfirm').value;
+            const errorMsg = document.getElementById('signupError');
+
+            if (pw !== pwConfirm || pw === '') {
+                errorMsg.style.display = 'block';
+            } else {
+                errorMsg.style.display = 'none';
+                goToStep('screen-setup');
+            }
+        }
+        
+        function setGender(el, val) {
+            document.querySelectorAll('#screen-setup .gender-btn').forEach(b=>b.classList.remove('active'));
+            el.classList.add('active');
+            appState.gender = val;
+        }
+
+        function saveBasicSetup() {
+            appState.name = document.getElementById('setupName').value || '고객';
+            appState.age = document.getElementById('setupAge').value;
+            goToStep('screen-goal');
+        }
+
+        function selectGoal(el, type) {
+            document.querySelectorAll('.goal-item').forEach(m => m.classList.remove('active'));
+            el.classList.add('active');
+            appState.goalType = type;
+            appState.goalText = el.querySelector('strong').innerText;
+        }
+
+        function saveGoalAndGo() {
+            appState.goalDuration = parseInt(document.getElementById('goalDuration').value) || 7;
+            appState.goalStartDate = new Date(); // 현재 날짜 기록
+
+            if (!appState.cameraPermitted) {
+                // 브라우저 카메라 팝업 1회 선제적 요청
+                navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => {
+                    stream.getTracks().forEach(t => t.stop());
+                    appState.cameraPermitted = true;
+                    goToStep('screen-main-dash');
+                }).catch(err => {
+                    alert("식재료 스캔 기능을 위해 향후 설정에서 카메라 권한을 승인해주세요.");
+                    goToStep('screen-main-dash');
+                });
+            } else {
+                goToStep('screen-main-dash');
+            }
+        }
+
+        function selectMode(el, type) {
+            document.querySelectorAll('.mode-item').forEach(m => m.classList.remove('active'));
+            el.classList.add('active');
+            appState.currentCameraMode = type;
+        }
+
+        async function startRealCamera() {
+            const videoElement = document.getElementById('live-cameraStream');
+            try {
+                // facingMode environment 강제
+                mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+                videoElement.srcObject = mediaStream;
+            } catch (err) {
+                console.log("카메라 권한 없음. 더미 유지.");
+            }
+        }
+
+        function stopRealCamera() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+        }
+
+        function executeMode() {
+            const mode = appState.currentCameraMode;
+            if (mode === 'camera-fridge' || mode === 'camera-expiry') {
+                document.getElementById('cam-header-title').innerText = (mode === 'camera-expiry') ? "유통기한/식재료 스캔" : "냉장고 정면 스캔";
+                startRealCamera();
+                goToStep('screen-camera');
+            } else if (mode === 'ai-coach') {
+                goToStep('screen-ai-coach');
+            } else if (mode === 'mypage') {
+                goToStep('screen-mypage');
+            } else {
+                goToStep('screen-main-dash');
+            }
+        }
+
+        let tempRecipeData = {name: '', cal: 0};
+
+        let globalDatabase = {
+            veggies: ["🍅 토마토", "🥬 양배추", "🥦 브로콜리", "🧅 양파", "🍄 송이버섯", "🥕 당근", "🌽 옥수수", "🥔 감자", "🍠 고구마", "🥒 오이", "🧄 마늘", "🌶️ 고추", "🍆 가지", "🥑 아보카도", "🎃 호박", "🥗 시금치"],
+            fruits: ["🍎 사과", "🍌 바나나", "🍇 포도", "🍓 딸기", "🍊 귤", "🍋 레몬", "🍉 수박", "🍈 멜론", "🍑 복숭아", "🍍 파인애플", "🍒 체리", "🥝 키위"],
+            meats: ["🥩 소고기", "🥓 베이컨", "🍗 닭다리", "🍖 돼지고기", "🥩 양갈비", "🥩 한우 양지", "🍗 닭가슴살", "🍗 오리고기"],
+            seafoods: ["🐟 연어", "🦐 새우", "🦑 오징어", "🐙 문어", "🦀 꽃게", "🦞 바닷가재", "🐚 조개", "🐟 고등어"],
+            processed: ["🧀 치즈", "🧈 버터", "🍳 계란", "🍞 식빵", "🌭 소시지", "🍔 햄버거 패티", "🥫 통조림 참치", "🍜 면류", "🍚 쌀밥", "🍣 초밥", "🍲 찌개"]
+        };
+
+        function getRandomItems(count, categoryPools) {
+            let all = [];
+            categoryPools.forEach(cat => all.push(...globalDatabase[cat]));
+            
+            // 알러지 필터링
+            if(appState.allergies.length > 0) {
+                const allergyMap = {
+                    '갑각류': ['새우', '게', '바닷가재', '🦐', '🦀', '🦞'],
+                    '견과류': ['견과', '🥜', '아몬드', '호두'],
+                    '우유': ['우유', '치즈', '버터', '🥛', '🧀', '🧈'],
+                    '달걀': ['계란', '달걀', '🍳', '🥚'],
+                    '대두': ['콩', '두부', '대두', '🫘']
+                };
+                
+                appState.allergies.forEach(a => {
+                    const bans = allergyMap[a] || [];
+                    all = all.filter(item => !bans.some(b => item.includes(b)));
+                });
+            }
+
+            let result = [];
+            for(let i=0; i<count; i++) {
+                if(all.length === 0) break;
+                let idx = Math.floor(Math.random() * all.length);
+                result.push(all[idx]);
+                all.splice(idx, 1);
+            }
+            return result;
+        }
+
+        let currentDetectedItems = [];
+
+        function handleShutter(isTestingNonFood) {
+            showToast("📸 사진 촬영 및 자동 저장 완료");
+            stopRealCamera();
+
+            if (appState.currentCameraMode === 'camera-expiry') {
+                goToStep('screen-expiry-result');
+                return;
+            }
+
+            goToStep('screen-ai-validation');
+
+            setTimeout(() => {
+                if(isTestingNonFood) {
+                    alert("🚫 [오류 0% 식재료 자동 판독]\n사진 속 물건은 '식재료나 음식'이 아닙니다.\n데이터 모델에서 반려 처리되었습니다. 다시 촬영해주세요.");
+                    goToStep('screen-camera');
+                    startRealCamera();
+                } else {
+                    let pools = ["veggies", "processed"];
+                    if(appState.goalType === 'muscle') pools = ["meats", "veggies", "processed"];
+                    if(appState.goalType === 'health') pools = ["veggies", "fruits", "seafoods"];
+                    
+                    currentDetectedItems = getRandomItems(3, pools);
+                    
+                    // Render UI Tags
+                    let tagHTML = currentDetectedItems.map(item => `<span class="item-tag">${item}</span>`).join('');
+                    document.getElementById('recognized-items-list').innerHTML = tagHTML;
+
+                    goToStep('screen-recognition-verify');
+                }
+            }, 1800);
+        }
+
+        function generateDynamicMenus() {
+            const listRoot = document.getElementById('menu-recommend-list');
+            listRoot.innerHTML = '';
+            
+            let baseArray = currentDetectedItems.map(item => item.split(' ')[1]);
+            let baseIng = baseArray[0] || '재료';
+            let subIng = baseArray[1] || '모듬';
+
+            // 목표 기간 체크 로직
+            let isGoalActive = false;
+            if (appState.goalStartDate) {
+                const now = new Date();
+                const diffTime = Math.abs(now - appState.goalStartDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (diffDays <= appState.goalDuration) isGoalActive = true;
+            }
+
+            let prefixes = ["특제", "수제", "프리미엄", "자연산", "셰프의", "영양만점"];
+            let postfixes = ["볶음", "파스타", "스튜", "구이", "덮밥", "샌드위치", "오븐구이", "찜"];
+
+            if (isGoalActive) {
+                if (appState.goalType === 'diet') {
+                    prefixes = ["가벼운", "저칼로리", "디톡스", "슬림", "헬시"];
+                    postfixes = ["샐러드", "찜", "무침", "스무디", "롤"];
+                } else if (appState.goalType === 'muscle') {
+                    prefixes = ["고단백", "파워", "단백질 듬뿍", "스트롱", "벌크업"];
+                    postfixes = ["구이", "스테이크", "볶음", "쉐이크", "조림"];
+                }
+            }
+
+            for(let i=0; i<5; i++) {
+                const pre = prefixes[Math.floor(Math.random()*prefixes.length)];
+                const post = postfixes[Math.floor(Math.random()*postfixes.length)];
+                const cal = Math.floor(Math.random() * 300) + 150;
+                
+                let recipeName = `${pre} ${baseIng} ${post}`;
+                if(i % 2 === 0) recipeName = `${subIng}품은 ${baseIng} ${post}`;
+
+                listRoot.innerHTML += `
+                    <div class="menu-card" onclick="openRecipe('${recipeName}', ${cal})">
+                        <div>
+                            <h3 style="margin-bottom:0.2rem; color:var(--dark-green);">${recipeName}</h3>
+                            <p style="font-size: 0.8rem; color: #666;">포함 재료: ${baseArray.join(', ')}</p>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="calorie-text">${cal} kcal</div>
+                            <span style="font-size:0.75rem; background:var(--primary-green); color:#fff; padding:3px 8px; border-radius:8px; font-weight:bold;">조합 매칭 ${(90 + Math.floor(Math.random()*9))}%</span>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        function confirmRecognition() {
+            goToStep('screen-scan-loading');
+            
+            document.getElementById('goal-loading-text').innerText = `'${appState.goalText}' 목표에 맞추어 지구상의 모든 레시피 중 최상의 조합을 찾습니다.`;
+            const menuTitle = document.getElementById('menus-goal-title');
+            
+            if (appState.goalType === 'diet') menuTitle.innerText = "🥬 체중감량 다이어트 맞춤형 5선";
+            else if (appState.goalType === 'muscle') menuTitle.innerText = "💪 득근을 위한 고단백 맞춤형 5선";
+            else menuTitle.innerText = "🥑 건강 유지를 위한 맞춤형 5선";
+
+            generateDynamicMenus();
+
+            setTimeout(() => { goToStep('screen-menus'); }, 2200); 
+        }
+
+        function openRecipe(name, cal) {
+            tempRecipeData = { name: name, cal: cal };
+            document.getElementById('recipe-title').innerText = name;
+            document.getElementById('recipe-cal').innerText = `🔥 ${cal} kcal`;
+            goToStep('screen-recipe');
+        }
+
+        function showMotivationAlert() {
+            // Save to history
+            appState.history.push({ week: '1주차', name: tempRecipeData.name || "일반 요리", cal: tempRecipeData.cal || 200 });
+
+            const overlay = document.getElementById('motivation-overlay');
+            document.getElementById('cheerName').innerHTML = `오늘 직접 요리를 한<br>${appState.name}님을 칭찬해! 👏`;
+            overlay.style.display = 'flex';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                navTo('screen-main-dash', document.querySelectorAll('.nav-item')[0]);
+            }, 3000);
+        }
+
+        function goToManualInput() {
+            const list = document.getElementById('manual-input-list');
+            list.innerHTML = '';
+            for(let i=0; i<5; i++) addManualInputField();
+            goToStep('screen-manual-input');
+        }
+
+        function addManualInputField() {
+            const list = document.getElementById('manual-input-list');
+            const placeholder = "예: 양배추, 연어, 두부...";
+            list.innerHTML += `<div class="input-group" style="margin-bottom:0.8rem;"><input type="text" class="input-text manual-ing-input" placeholder="${placeholder}"></div>`;
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function confirmManualInput() {
+            const inputs = document.querySelectorAll('.manual-ing-input');
+            let detected = [];
+            inputs.forEach(el => {
+                if(el.value.trim() !== '') {
+                    detected.push("🖐 " + el.value.trim()); 
+                }
+            });
+            if(detected.length === 0) detected = ["📌 미입력 재료"]; 
+            
+            currentDetectedItems = detected;
+            confirmRecognition(); 
+        }
+
+        function saveProfileEdit() {
+            appState.name = document.getElementById('editName').value || '고객';
+            appState.age = document.getElementById('editAge').value;
+            showToast("회원정보가 저장되었습니다.");
+            goBack();
+        }
+
+        function renderMyPageMeals() {
+            const hl = document.getElementById('cookingHistoryList');
+            hl.innerHTML = '';
+            appState.history.forEach(item => {
+                hl.innerHTML += `<div class="history-item">
+                    <div><span style="display:inline-block; width:50px; color:var(--text-light); font-size:0.85rem;">${item.week}</span> <b style="color:var(--dark-green);">${item.name}</b></div>
+                    <div style="color:#D9534F; font-weight:bold;">${item.cal} kcal</div>
+                </div>`;
+            });
+        }
+
+        function simulateOverEating() {
+            appState.history.push({ week: '1주차', name: "마라탕과 꿔바로우 특대", cal: 4500 });
+            appState.history.push({ week: '1주차', name: "대형 치즈 피자 한 판", cal: 3200 });
+            appState.history.push({ week: '1주차', name: "매운 족발 세트", cal: 4000 });
+            appState.history.push({ week: '1주차', name: "초코 빙수", cal: 1500 });
+            showToast("폭식 데이터가 추가되었습니다.");
+            renderAICoach();
+        }
+
+        function renderAICoach() {
+            document.getElementById('coachNameTag').innerText = appState.name;
+            const total = appState.history.reduce((sum, current) => sum + current.cal, 0);
+            
+            const msgObj = document.getElementById('coachFeedbackMsg');
+            const boxObj = document.getElementById('coachBox');
+            const calObj = document.getElementById('coachTotalCal');
+            const roadmapBox = document.getElementById('coachRoadmapBox');
+
+            calObj.innerText = `${total} kcal`;
+            
+            if(total <= 14000) {
+                 boxObj.style.background = '#f4f9f4';
+                 boxObj.style.borderColor = 'var(--primary-green)';
+                 calObj.style.color = 'var(--primary-green)';
+                 
+                 msgObj.innerHTML = `안정적으로 식단을 기록하고 계십니다!<br>현재 설정하신 <b>${appState.goalText}</b> 목표 달성에 매우 긍정적입니다.`;
+                 roadmapBox.style.display = 'none';
+            } else {
+                 boxObj.style.background = '#fdf4f4';
+                 boxObj.style.borderColor = '#D9534F';
+                 calObj.style.color = '#D9534F';
+                 
+                 let excess = total - 14000;
+                 msgObj.innerHTML = `<span style="color:#D9534F;">⚠️ 평소보다 ${excess} kcal 초과 섭취하셨습니다.</span><br><br>
+                 <span style="font-size:0.9rem; font-weight:normal; color:#555;">AI 분석 결과, <b>[탄수화물과 나트륨]</b> 비중이 권장량 대비 40% 이상 치솟았습니다.<br><br>하지만 단 한 주의 초과가 전체의 실패를 의미하진 않습니다! 오늘 맛있게 즐기셨다면 내일부터 다시 가볍게 비워내면 됩니다. 할 수 있어요! 💪</span>`;
+                 
+                 roadmapBox.style.display = 'block';
+                 document.getElementById('coachRoadmapList').innerHTML = `
+                    <li style="margin-bottom:8px;">💧 <b>Day 1 (디톡스):</b> 물 2L 이상 섭취 및 나트륨 배출(바나나, 토마토 추천)</li>
+                    <li style="margin-bottom:8px;">🥗 <b>Day 2 (회복):</b> 저탄수+고단백(닭가슴살 샐러드) 위주 가벼운 식사</li>
+                    <li>🏃 <b>Day 3 (정상화):</b> 가벼운 30분 유산소와 함께 원래 식단으로 복귀</li>
+                 `;
+            }
+        }
+
+        function toggleAllergy(el, type) {
+            el.classList.toggle('active');
+            if(el.classList.contains('active')) appState.allergies.push(type);
+            else appState.allergies = appState.allergies.filter(a => a !== type);
+        }
+
+        function startVoiceRecognition() {
+            if(!recognition) return alert("이 브라우저는 음성 인식을 지원하지 않습니다.");
+            document.getElementById('voice-overlay').style.display = 'flex';
+            recognition.start();
+        }
+
+        function stopVoiceRecognition() {
+            document.getElementById('voice-overlay').style.display = 'none';
+            if(recognition) recognition.stop();
+        }
+
+        function handleVoiceCommand(cmd) {
+            console.log("Voice Command:", cmd);
+            const msg = document.getElementById('voice-msg');
+            msg.innerText = `"${cmd}"`;
+            
+            setTimeout(() => {
+                if(cmd.includes('추천')) {
+                    navTo('screen-mode');
+                    selectMode(document.querySelector('.mode-item'), 'camera-fridge');
+                    executeMode();
+                } else if(cmd.includes('먹었어') || cmd.includes('기록')) {
+                    showMotivationAlert();
+                } else if(cmd.includes('마이') || cmd.includes('정보')) {
+                    navTo('screen-mypage');
+                } else {
+                    alert(`이해하지 못했습니다: ${cmd}`);
+                }
+                stopVoiceRecognition();
+            }, 1000);
+        }
+
+        function renderShoppingList() {
+            const container = document.getElementById('shopping-list-container');
+            container.innerHTML = '';
+            const missing = ["🧄 마늘 (필수)", "🧅 양파", "🥓 베이컨 (저단백 대체품)"];
+            
+            missing.forEach(item => {
+                container.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #eee;">
+                        <span>${item}</span>
+                        <a href="https://www.coupang.com/np/search?q=${item.split(' ')[1]}" target="_blank" style="font-size:0.8rem; color:var(--primary-green); text-decoration:none; font-weight:bold; border:1px solid var(--primary-green); padding:4px 8px; border-radius:8px;">구매 🔗</a>
+                    </div>`;
+            });
+        }
+
+        function goToHabitReport() {
+            goToStep('screen-habit-report');
+        }
+
+        // 초기 화면 세팅
+        window.addEventListener('load', () => {
+            // Service Worker Register
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').then(() => console.log('SW Registered')).catch(e => console.log('SW Error', e));
+            }
+
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => { splash.style.display = 'none'; }, 800);
+            }, 1500);
+        });
+
+        // Extend MyPage Hub to include Report & Shopping
+        document.querySelector('#screen-mypage .step-box').innerHTML += `
+            <div style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="mode-item" style="border-color:var(--accent); background:rgba(226,125,96,0.05);" onclick="renderShoppingList(); goToStep('screen-shopping');">
+                    <div class="mode-icon">🛒</div>
+                    <div class="mode-text">장보기 리스트</div>
+                </div>
+                <div class="mode-item" style="border-color:var(--accent); background:rgba(226,125,96,0.05);" onclick="goToHabitReport()">
+                    <div class="mode-icon">📊</div>
+                    <div class="mode-text">습관 리포트</div>
+                </div>
+            </div>
+        `;
+
+        goToStep('screen-auth');
+    </script>
+</body>
+</html>
